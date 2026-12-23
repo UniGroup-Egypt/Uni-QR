@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Zip the links page for a static host on the company domain (Cloudflare Pages drag and drop).
+"""Zip the company site for Cloudflare Pages drag and drop: the links page, plus a small forwarder
+(tools/company_worker.js) so that designs published in the studio also open under the company address.
 
 Usage: python3 tools/make_company_site.py [out.zip]
 """
@@ -18,6 +19,9 @@ def build(out):
     out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("index.html", HOME)
+        z.write(ROOT / "tools" / "company_worker.js", "_worker.js")
+        # the forwarder only runs for designs; everything else is served as a plain file
+        z.writestr("_routes.json", '{"version": 1, "include": ["/d", "/d/*"], "exclude": []}\n')
         for path in sorted((ROOT / "iqibla").rglob("*")):
             name = path.relative_to(ROOT).as_posix()
             # only the company code ships, so nobody downloads the other one from this site

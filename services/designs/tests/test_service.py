@@ -2,6 +2,8 @@
 import json
 import pathlib
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -171,6 +173,16 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn(b"https://wa.me/201016151502", data)
         self.assertIn("server-shell publish from-shell", pathlib.Path(self.s.data, "studio.log").read_text())
+
+    def test_commands_find_the_data_folder_from_anywhere(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = pathlib.Path(folder, "app")
+            shutil.copytree(harness.SERVICE / "bin" / "Debug" / "net10.0", app)
+            env = {k: v for k, v in self.s.env.items() if k != "DataDir"}
+            out = subprocess.run([harness.DOTNET, str(app / "Designs.dll"), "set-password", "admin"], cwd="/",
+                                 env=env, input="a-password-for-this-test\n", text=True, capture_output=True)
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            self.assertTrue(pathlib.Path(folder, "data", "auth.json").is_file(), out.stdout)
 
     def test_no_way_out_of_the_design_folder(self):
         self.assertEqual(self.publish("jail")[0], 200)

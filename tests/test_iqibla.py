@@ -1,6 +1,9 @@
 """Gate tests: local, deterministic, no network. Run: python3 -m unittest discover tests"""
+import json
 import pathlib
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -81,6 +84,10 @@ class CompanySiteTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with zipfile.ZipFile(make_company_site.build(pathlib.Path(tmp) / "site.zip")) as z:
                 names, page = set(z.namelist()), z.read("iqibla/index.html").decode("utf-8")
+                routes = json.loads(z.read("_routes.json"))
+                worker = z.read("_worker.js")
+        self.assertEqual(routes["include"], ["/d", "/d/*"])
+        self.assertEqual(worker, (ROOT / "tools" / "company_worker.js").read_bytes())
         parsed = Page()
         parsed.feed(page)
         self.assertEqual(parsed.links, EXPECTED_LINKS)
@@ -90,6 +97,14 @@ class CompanySiteTest(unittest.TestCase):
         self.assertNotIn("iqibla/assets/iqibla-qr.png", names)
         for name in parsed.local:
             self.assertIn("iqibla/" + name, names)
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class CompanyWorkerTest(unittest.TestCase):
+    def test_forwarder(self):
+        run = subprocess.run(["node", "--test", str(ROOT / "tests" / "company_worker_test.mjs")],
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
 
 class RootAppTest(unittest.TestCase):

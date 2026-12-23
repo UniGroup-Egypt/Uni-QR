@@ -43,7 +43,11 @@ def build_request(script, companions):
 
 def send(request, slug, replace):
     """Copy the upload to the server and let the service publish it. Returns the exit code."""
-    sys.path.insert(0, str(HERE.parent.parent / ".amr"))
+    toolkit = HERE.parent.parent / ".amr"
+    sys.path.insert(0, str(toolkit))
+    # amr.py keeps paramiko in its own venv. Only the path is added: the design script itself already ran in this
+    # Python, with whatever packages (Pillow...) are installed here.
+    sys.path.extend(str(p) for p in toolkit.glob("venv/lib/python%d.%d/site-packages" % sys.version_info[:2]))
     import amr
 
     name = "design-%s.json" % secrets.token_hex(8)

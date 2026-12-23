@@ -14,7 +14,12 @@ const string DesignSandbox = "sandbox allow-scripts allow-popups allow-popups-to
 const string WorkerPolicy = "default-src 'none'; script-src https://cdn.jsdelivr.net 'unsafe-eval' 'wasm-unsafe-eval'; "
     + "connect-src https://cdn.jsdelivr.net; worker-src 'none'";
 
-var builder = WebApplication.CreateBuilder(args);
+// The administrator's commands work from any folder: they read the settings that sit next to the dll.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = args is ["set-password" or "publish", ..] ? AppContext.BaseDirectory : null,
+});
 var config = builder.Configuration;
 var dataDir = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, config["DataDir"] ?? "../data"));
 var studioDir = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");

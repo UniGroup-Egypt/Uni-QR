@@ -238,6 +238,30 @@
         }
         .btn-logout:hover { background: rgba(244, 63, 94, 0.2); color: #fff; }
 
+        .btn-studio {
+            background: rgba(129, 140, 248, 0.1);
+            border: 1px solid rgba(129, 140, 248, 0.3);
+            color: #c7d2fe;
+            padding: 7px 15px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.25s ease;
+        }
+        .btn-studio:hover { background: rgba(129, 140, 248, 0.25); color: #fff; }
+        /* phones: the two buttons become icons so the navbar never scrolls sideways */
+        @media (max-width: 640px) {
+            .navbar { padding: 12px 14px; }
+            .nav-badge { display: none; }
+            .btn-studio span, .btn-logout span { display: none; }
+            .btn-studio, .btn-logout { padding: 10px 12px; font-size: 0.95rem; }
+        }
+
         /* ============ HERO ============ */
         .hero {
             text-align: center;
@@ -1340,8 +1364,11 @@
             </a>
             <div style="display:flex; align-items:center; gap:12px;">
                 <div class="nav-badge"><span class="dot"></span> آمن ١٠٠٪ — بدون خوادم</div>
-                <button type="button" class="btn-logout" id="btn-logout" style="display:none;">
-                    <i class="fas fa-sign-out-alt"></i> خروج
+                <a class="btn-studio" id="btn-studio" href="d/" title="تصاميم بايثون" aria-label="تصاميم بايثون" style="display:none;">
+                    <i class="fas fa-code"></i> <span>تصاميم بايثون</span>
+                </a>
+                <button type="button" class="btn-logout" id="btn-logout" title="خروج" aria-label="خروج" style="display:none;">
+                    <i class="fas fa-sign-out-alt"></i> <span>خروج</span>
                 </button>
             </div>
         </nav>
@@ -1559,6 +1586,7 @@
             document.getElementById("hero-section").style.display = "";
             document.getElementById("features-section").style.display = "";
             document.getElementById("btn-logout").style.display = "flex";
+            document.getElementById("btn-studio").style.display = "flex";
 
             appElement.innerHTML = `
                 <div class="glass-panel editor-layout">
@@ -1936,6 +1964,7 @@
         function handleLogout() {
             sessionStorage.removeItem("isAuthenticated");
             document.getElementById("btn-logout").style.display = "none";
+            document.getElementById("btn-studio").style.display = "none";
             document.getElementById("hero-section").style.display = "none";
             document.getElementById("features-section").style.display = "none";
             renderLogin(document.getElementById("app"));
