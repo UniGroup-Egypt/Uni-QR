@@ -14,6 +14,10 @@ point `canonical` and the `og:` tags at it. The page opened on
 
 The WhatsApp number on the page is the one listed on https://eg.iqibla.com/.
 
+To host the page in the company's Cloudflare account: `python3 tools/make_company_site.py`, then in that account
+Workers & Pages > Create application > Drag and drop `dist/qr-unigroup-site.zip`, then add the custom domain
+`qr.unigroup.eg` to the new Pages project.
+
 **Printed codes are permanent.** Keep that address alive once the code is in print.
 
 ## Change the iQIBLA page

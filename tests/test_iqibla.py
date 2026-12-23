@@ -2,7 +2,9 @@
 import pathlib
 import re
 import sys
+import tempfile
 import unittest
+import zipfile
 from html.parser import HTMLParser
 
 import zxingcpp
@@ -11,6 +13,7 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = ROOT / "iqibla"
 sys.path.insert(0, str(ROOT / "tools"))
+import make_company_site  # noqa: E402
 import make_qr  # noqa: E402
 
 EXPECTED_LINKS = [
@@ -71,6 +74,22 @@ class IqiblaPageTest(unittest.TestCase):
             drawn = {(int(x), int(y)) for x, y in re.findall(r"M(\d+) (\d+)h1v1h-1z", svg)}
             want = {(x + make_qr.BORDER, y + make_qr.BORDER) for x, y, _ in make_qr.modules(url)[1]}
             self.assertEqual(drawn, want, stem)
+
+
+class CompanySiteTest(unittest.TestCase):
+    def test_zip_is_self_contained_for_the_company_domain(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with zipfile.ZipFile(make_company_site.build(pathlib.Path(tmp) / "site.zip")) as z:
+                names, page = set(z.namelist()), z.read("iqibla/index.html").decode("utf-8")
+        parsed = Page()
+        parsed.feed(page)
+        self.assertEqual(parsed.links, EXPECTED_LINKS)
+        self.assertEqual(parsed.canonical, make_qr.COMPANY_URL.split("?")[0])
+        self.assertNotIn("https://qr.amrtop.online", page)
+        self.assertIn("index.html", names)
+        self.assertNotIn("iqibla/assets/iqibla-qr.png", names)
+        for name in parsed.local:
+            self.assertIn("iqibla/" + name, names)
 
 
 class RootAppTest(unittest.TestCase):
