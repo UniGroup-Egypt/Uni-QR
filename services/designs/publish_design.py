@@ -60,8 +60,10 @@ def send(request, slug, replace):
         code, out, err = amr.powershell(client, "\n".join([
             "$f = '%s\\%s'" % (ROOT, name),
             "try { Set-Location '%s\\designs-app'" % ROOT,
-            "  & 'C:\\Program Files\\dotnet\\dotnet.exe' Designs.dll publish $f '%s'%s }"
+            "  & 'C:\\Program Files\\dotnet\\dotnet.exe' Designs.dll publish $f '%s'%s 2>&1 |"
             % (slug, " --replace" if replace else ""),
+            # As plain text, or PowerShell buries the service's one-line refusal under its own error report.
+            "    ForEach-Object { \"$_\" } }",
             "finally { Remove-Item $f -Force }"]))
     finally:
         client.close()

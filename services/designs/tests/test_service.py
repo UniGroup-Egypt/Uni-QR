@@ -1,12 +1,16 @@
 """Service tests over real HTTP: access, upload, publish and attacks. Skipped without the .NET SDK."""
+import contextlib
+import io
 import json
 import pathlib
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 import harness
 from harness import b64
@@ -174,6 +178,25 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn(b"https://wa.me/201016151502", data)
         self.assertIn("server-shell publish from-shell", pathlib.Path(self.s.data, "studio.log").read_text())
+
+    def test_publish_over_ssh_sends_one_command_and_cleans_up(self):
+        uploaded, scripts = [], []
+        amr = mock.MagicMock()
+        amr.redact = lambda text: text
+        sftp = amr.ssh.return_value.open_sftp.return_value
+        sftp.open.return_value.__enter__.return_value.write.side_effect = uploaded.append
+        amr.powershell.side_effect = lambda client, script: (scripts.append(script) or (3, "taken: add --replace\n", ""))
+        with mock.patch.dict(sys.modules, {"amr": amr}), mock.patch.object(sys, "path", list(sys.path)), \
+                contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(publish_design.send({"title": "t"}, "shop", False), 3)
+            publish_design.send({"title": "t"}, "shop", True)
+        self.assertEqual(json.loads(uploaded[0]), {"title": "t"})
+        self.assertEqual(printed.getvalue().splitlines()[0], "taken: add --replace")
+        self.assertIn("publish $f 'shop' 2>&1 |", scripts[0])
+        self.assertIn("publish $f 'shop' --replace 2>&1 |", scripts[1])
+        self.assertIn('ForEach-Object { "$_" }', scripts[0])
+        self.assertIn("finally { Remove-Item $f -Force }", scripts[0])
+        self.assertEqual(amr.ssh.return_value.close.call_count, 2)
 
     def test_a_replaced_design_is_never_reported_unchanged(self):
         older = self.api("POST", "drafts", draft("older"))[1]["id"]
