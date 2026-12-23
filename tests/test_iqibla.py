@@ -15,6 +15,7 @@ import make_qr  # noqa: E402
 
 EXPECTED_LINKS = [
     "https://eg.iqibla.com/",
+    "https://wa.me/201016151502",
     "https://www.facebook.com/profile.php?id=61595138271760",
     "https://www.instagram.com/iqiblaegypt/",
     "https://www.tiktok.com/@iqiblaegypt",
@@ -47,7 +48,7 @@ class IqiblaPageTest(unittest.TestCase):
         cls.page = Page()
         cls.page.feed((PAGE / "index.html").read_text(encoding="utf-8"))
 
-    def test_four_links_in_order_without_tracking(self):
+    def test_links_in_order_without_tracking(self):
         self.assertEqual(self.page.links, EXPECTED_LINKS)
 
     def test_every_local_asset_exists(self):
@@ -58,23 +59,27 @@ class IqiblaPageTest(unittest.TestCase):
     def test_qr_points_at_this_page(self):
         self.assertEqual(make_qr.URL.split("?")[0], self.page.canonical)
 
-    def test_qr_png_decodes_full_size_and_small(self):
-        image = Image.open(PAGE / "assets" / "iqibla-qr.png").convert("RGB")
-        for side in (image.width, 600, 300, 180):
-            self.assertEqual(decode(image.resize((side, side), Image.LANCZOS)), [make_qr.URL], side)
+    def test_every_qr_png_decodes_full_size_and_small(self):
+        for stem, url in make_qr.CODES.items():
+            image = Image.open(PAGE / "assets" / (stem + ".png")).convert("RGB")
+            for side in (image.width, 600, 300, 180):
+                self.assertEqual(decode(image.resize((side, side), Image.LANCZOS)), [url], (stem, side))
 
-    def test_svg_holds_every_module_of_the_url(self):
-        svg = (PAGE / "assets" / "iqibla-qr.svg").read_text(encoding="utf-8")
-        drawn = {(int(x), int(y)) for x, y in re.findall(r"M(\d+) (\d+)h1v1h-1z", svg)}
-        want = {(x + make_qr.BORDER, y + make_qr.BORDER) for x, y, _ in make_qr.modules()[1]}
-        self.assertEqual(drawn, want)
+    def test_every_svg_holds_every_module_of_its_url(self):
+        for stem, url in make_qr.CODES.items():
+            svg = (PAGE / "assets" / (stem + ".svg")).read_text(encoding="utf-8")
+            drawn = {(int(x), int(y)) for x, y in re.findall(r"M(\d+) (\d+)h1v1h-1z", svg)}
+            want = {(x + make_qr.BORDER, y + make_qr.BORDER) for x, y, _ in make_qr.modules(url)[1]}
+            self.assertEqual(drawn, want, stem)
 
 
 class RootAppTest(unittest.TestCase):
     def test_both_pages_upgrade_http_to_https(self):
         # crypto.subtle (login) and navigator.share only work on https
         for path in (ROOT / "index.html", PAGE / "index.html"):
-            self.assertIn('location.replace("https:"', path.read_text(encoding="utf-8"), path)
+            source = path.read_text(encoding="utf-8")
+            self.assertIn('location.replace("https:"', source, path)
+            self.assertIn('"qr.unigroup.eg"', source, path)
 
     def test_no_plaintext_password_in_the_served_page(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")

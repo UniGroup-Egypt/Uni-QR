@@ -7,6 +7,13 @@
 
 The iQIBLA QR code (`iqibla/assets/iqibla-qr.png` and `.svg`) opens `/iqibla/?s=qr`.
 
+`iqibla-qr-unigroup.png` / `.svg` open `https://qr.unigroup.eg/iqibla/?s=qr`, the company address. `unigroup.eg`
+is in a different Cloudflare account, so that address needs setup there first. Print it only once it opens, then
+point `canonical` and the `og:` tags at it. The page opened on
+`qr.unigroup.eg` already shows and downloads the company code.
+
+The WhatsApp number on the page is the one listed on https://eg.iqibla.com/.
+
 **Printed codes are permanent.** Keep that address alive once the code is in print.
 
 ## Change the iQIBLA page

@@ -11,15 +11,17 @@ from PIL import Image, ImageDraw
 
 ASSETS = pathlib.Path(__file__).resolve().parent.parent / "iqibla" / "assets"
 # "?s=qr" lets the web server log tell scans apart from typed or shared links.
-URL = "https://qr.amrtop.online/iqibla/?s=qr"
+URL = "https://qr.amrtop.online/iqibla/?s=qr"          # live today
+COMPANY_URL = "https://qr.unigroup.eg/iqibla/?s=qr"    # print only once this address opens
+CODES = {"iqibla-qr": URL, "iqibla-qr-unigroup": COMPANY_URL}
 DARK, EYE, LIGHT, PLATE = "#111111", "#7a5410", "#ffffff", "#101011"
 SCALE, BORDER = 40, 4      # pixels per module, quiet zone in modules
 PLATE_MODULES = 9          # logo plate; error level H survives this with a wide margin
 
 
-def modules():
+def modules(url=URL):
     """Return (size, [(x, y, is_eye)]) for every dark module, quiet zone excluded."""
-    matrix = segno.make(URL, error="h", micro=False, boost_error=False).matrix
+    matrix = segno.make(url, error="h", micro=False, boost_error=False).matrix
     size = len(matrix)
 
     def is_eye(x, y):
@@ -33,8 +35,8 @@ def plate_box(size):
     return BORDER + (size - PLATE_MODULES) / 2, PLATE_MODULES
 
 
-def png(logo):
-    size, dark = modules()
+def png(logo, url, stem):
+    size, dark = modules(url)
     side = (size + 2 * BORDER) * SCALE
     img = Image.new("RGB", (side, side), LIGHT)
     draw = ImageDraw.Draw(img)
@@ -50,11 +52,11 @@ def png(logo):
     mark = logo.resize((int(width * SCALE * 0.66),) * 2, Image.LANCZOS)
     at = (side - mark.width) // 2
     img.paste(mark, (at, at), mark)
-    img.save(ASSETS / "iqibla-qr.png", optimize=True)
+    img.save(ASSETS / (stem + ".png"), optimize=True)
 
 
-def svg():
-    size, dark = modules()
+def svg(url, stem):
+    size, dark = modules(url)
     side = size + 2 * BORDER
 
     def path(eyes):
@@ -63,7 +65,7 @@ def svg():
     start, width = plate_box(size)
     mark = width * 0.66
     data = base64.b64encode((ASSETS / "logo.png").read_bytes()).decode()
-    (ASSETS / "iqibla-qr.svg").write_text(
+    (ASSETS / (stem + ".svg")).write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {s} {s}" width="{p}" height="{p}">\n'
         '<rect width="{s}" height="{s}" fill="{light}"/>\n'
         '<path fill="{dark}" shape-rendering="crispEdges" d="{d}"/>\n'
@@ -86,10 +88,11 @@ def share_image(logo):
 
 def main():
     logo = Image.open(ASSETS / "logo.png").convert("RGBA")
-    png(logo)
-    svg()
+    for stem, url in CODES.items():
+        png(logo, url, stem)
+        svg(url, stem)
+        print("built %s for %s" % (stem, url))
     share_image(logo)
-    print("built for " + URL)
 
 
 if __name__ == "__main__":

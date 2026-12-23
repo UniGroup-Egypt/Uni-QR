@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """End-to-end check in a phone-sized browser. Usage: python3 tests/eval_live.py [base-url] [shot-dir]"""
 import io
+import mimetypes
 import pathlib
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import zxingcpp
@@ -41,13 +43,17 @@ def decode(png_bytes):
 def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
     for path in ("/", "/iqibla/", "/iqibla/assets/logo.png", "/iqibla/assets/share.png",
-                 "/iqibla/assets/iqibla-qr.svg"):
+                 "/iqibla/assets/iqibla-qr.svg",
+                 "/iqibla/assets/iqibla-qr-unigroup.svg"):
         status = fetch(path)[0]
         check("200 " + path, status == 200, status)
     for path in ("/.git/config", "/repo/.git/config", "/web.config", "/CLAUDE.md", "/deploy/deploy.ps1"):
         status = fetch(path)[0]
         check("not served " + path, status == 404, status)
     check("served QR decodes", decode(fetch("/iqibla/assets/iqibla-qr.png")[1]) == [make_qr.URL])
+
+    check("served company QR decodes",
+          decode(fetch("/iqibla/assets/iqibla-qr-unigroup.png")[1]) == [make_qr.COMPANY_URL])
 
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -58,7 +64,7 @@ def main():
             page.on("console", lambda m: m.type == "error" and errors.append(m.text))
             page.goto(BASE + "/iqibla/?s=qr", wait_until="networkidle")
             links = page.eval_on_selector_all("a.link", "els => els.map(e => e.href)")
-            check(name + ": four links", links == EXPECTED_LINKS, links)
+            check(name + ": all links", links == EXPECTED_LINKS, links)
             overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
             check(name + ": no sideways scroll", overflow <= 0, overflow)
             page.screenshot(path=str(SHOTS / (name + ".png")), full_page=True)
@@ -85,6 +91,24 @@ def main():
         svg_page = browser.new_page(viewport={"width": 1700, "height": 1700})  # the SVG opens at 1640px
         svg_page.goto(BASE + "/iqibla/assets/iqibla-qr.svg")
         check("served SVG decodes", decode(svg_page.screenshot()) == [make_qr.URL])
+
+        # The same files served under the company host must offer the company code.
+        def as_company(route):
+            path = urllib.parse.urlsplit(route.request.url).path
+            status, body = fetch(path)
+            kind = "text/html; charset=utf-8" if path.endswith("/") else mimetypes.guess_type(path)[0]
+            route.fulfill(status=status, body=body, content_type=kind)
+
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        page.route("https://qr.unigroup.eg/**", as_company)
+        page.goto("https://qr.unigroup.eg/iqibla/", wait_until="networkidle")
+        page.click("#show-qr")
+        page.wait_for_function("document.querySelector('dialog img').naturalWidth > 0")
+        check("company host: QR on screen", decode(page.screenshot()) == [make_qr.COMPANY_URL])
+        files = page.eval_on_selector_all("dialog a", "els => els.map(e => e.getAttribute('href'))")
+        check("company host: downloads", files == ["assets/iqibla-qr-unigroup.png",
+                                                   "assets/iqibla-qr-unigroup.svg"], files)
+        page.close()
 
         # The existing card maker still produces a readable code.
         page = browser.new_page(viewport={"width": 1200, "height": 900})
