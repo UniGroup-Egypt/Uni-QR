@@ -130,6 +130,9 @@ def run(workdir, script_name):
         check_name(name)
     if len({n.lower() for n in files}) != len(files):
         raise DesignError("فيه ملفين بنفس الاسم مع اختلاف الحروف الكبيرة بس")
+    lowered = [n.lower() for n in files]
+    if any(other.startswith(name + "/") for name in lowered for other in lowered):
+        raise DesignError("فيه ملف ومجلد بنفس الاسم")
 
     html = files["index.html"].decode("utf-8", "replace")
     title = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)

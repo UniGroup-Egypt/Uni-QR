@@ -66,6 +66,7 @@ class RunnerTest(unittest.TestCase):
                        "def build():\n    return {'index.html': 'a', '/x.html': 'b'}\n",
                        "def build():\n    return {'index.html': 'a', 'con.txt': 'b'}\n",
                        "def build():\n    return {'index.html': 'a', 'A.html': 'b', 'a.html': 'c'}\n",
+                       "def build():\n    return {'index.html': 'a', 'a.txt': 'b', 'A.txt/c.txt': 'd'}\n",
                        "def build():\n    return 'x' * (11 * 1024 * 1024)\n",
                        "import sys\nsys.exit(3)\n"):
             with self.subTest(script=script), self.assertRaises(runner.DesignError):

@@ -73,6 +73,11 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.s.login(visitor="198.51.100.9")[0], 429, "a locked visitor stays locked")
         self.assertEqual(self.s.login(visitor="198.51.100.10")[0], 200)
 
+    def test_one_ipv6_network_is_one_visitor(self):
+        codes = [self.s.login("guess", "2001:db8:1:2::%x" % i)[0] for i in range(1, 10)]
+        self.assertEqual(codes, [401] * 8 + [429])
+        self.assertEqual(self.s.login(visitor="2001:db8:1:3::1")[0], 200, "the next network is someone else")
+
     def test_login_body_is_small(self):
         self.assertEqual(self.api("POST", "login", {"user": "a", "password": "x" * 9000}, cookie=None)[0], 413)
 
@@ -99,6 +104,7 @@ class ServiceTest(unittest.TestCase):
             "stream": draft(files={"index.html": "x", "a.html::$DATA.html": "x"}),
             "device": draft(files={"index.html": "x", "con.html": "x"}),
             "hidden by iis": draft(files={"index.html": "x", "bin/a.js": "x"}),
+            "file and folder": draft(files={"index.html": "x", "a.txt": "x", "A.txt/b.txt": "x"}),
             "script path": draft(script={"name": "../a.py", "data": ""}),
             "not python": draft(script={"name": "a.exe", "data": ""}),
             "bad base64": draft(script={"name": "a.py", "data": "***"}),
@@ -126,7 +132,9 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual((status, data), (200, b"v1"))
         self.assertIn("sandbox", headers["content-security-policy"])
         self.assertEqual((headers["access-control-allow-origin"], headers["x-content-type-options"]), ("*", "nosniff"))
-        self.assertEqual(headers["cache-control"], "public, max-age=300")
+        self.assertEqual(headers["cache-control"], "no-cache")
+        again = self.s.call("GET", "/d/flow/", headers={"If-Modified-Since": headers["last-modified"]})
+        self.assertEqual((again[0], again[2]), (304, b""), "revalidation is cheap")
         self.assertEqual(self.s.call("GET", "/d/flow?s=qr")[1]["location"], "/d/flow/?s=qr")
         self.assertIn("sandbox", self.s.call("GET", "/d/flow/a.svg")[1]["content-security-policy"])
         self.assertNotIn("sandbox", self.s.call("GET", "/d/flow/m.pdf")[1]["content-security-policy"])

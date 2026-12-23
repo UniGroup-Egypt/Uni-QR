@@ -156,6 +156,8 @@ public sealed class Store
             if (total > MaxBytes) throw new StoreException(413, "الملفات أكبر من 10 ميجا");
             if (!files.TryAdd(name, data)) throw new StoreException(400, $"ملف متكرر: {name}");
         }
+        if (files.Keys.Any(name => files.Keys.Any(other => other.StartsWith(name + "/", StringComparison.OrdinalIgnoreCase))))
+            throw new StoreException(400, "فيه ملف ومجلد بنفس الاسم");
         return files;
     }
 

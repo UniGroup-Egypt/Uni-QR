@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -84,7 +85,7 @@ public sealed class LoginThrottle
             foreach (var (key, old) in _attempts)
                 lock (old)
                     if (old.All(t => now - t > Window)) _attempts.TryRemove(key, out _);
-        var list = _attempts.GetOrAdd(visitor, _ => []);
+        var list = _attempts.GetOrAdd(Key(visitor), _ => []);
         lock (list)
         {
             list.RemoveAll(t => now - t > Window);
@@ -94,7 +95,17 @@ public sealed class LoginThrottle
         }
     }
 
-    public void Reset(string visitor) => _attempts.TryRemove(visitor, out _);
+    public void Reset(string visitor) => _attempts.TryRemove(Key(visitor), out _);
+
+    // One IPv6 customer owns a whole /64 and can change address at will, so it counts as one visitor.
+    private static string Key(string visitor)
+    {
+        if (!IPAddress.TryParse(visitor, out var ip) || ip.AddressFamily != AddressFamily.InterNetworkV6 || ip.IsIPv4MappedToIPv6)
+            return visitor;
+        var bytes = ip.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes) + "/64";
+    }
 
     /// <summary>The site only listens on 127.0.0.1, so there the caller is the tunnel and it names the visitor.</summary>
     public static string Visitor(HttpContext context)

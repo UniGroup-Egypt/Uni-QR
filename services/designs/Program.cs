@@ -260,7 +260,9 @@ static IResult Page(HttpContext context, string? root, string path, bool preview
     headers.XFrameOptions = preview ? "SAMEORIGIN" : "DENY";
     // An opaque origin needs CORS to load its own fonts and data files. Everything here is public.
     headers.AccessControlAllowOrigin = "*";
-    headers.CacheControl = preview ? "no-store" : "public, max-age=300";
+    // "no-cache" = ask again every time (304 if unchanged), so a replaced design shows at once. A max-age would be
+    // stretched to hours for images and css by the Cloudflare browser cache setting.
+    headers.CacheControl = preview ? "no-store" : "no-cache";
     if (preview) headers["X-Robots-Tag"] = "noindex";
     return TypedResults.PhysicalFile(file, type, enableRangeProcessing: true);
 }
