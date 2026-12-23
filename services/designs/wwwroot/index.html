@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#070a14">
+    <title>استوديو التصاميم | QR</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%236d5df6'/%3E%3Cpath fill='%23fff' d='M5 5h6v6H5zm2 2v2h2V7zm6-2h6v6h-6zm2 2v2h2V7zM5 13h6v6H5zm2 2v2h2v-2zm6-2h2v2h-2zm4 0h2v2h-2zm-2 2h2v2h-2zm-2 2h2v2h-2zm4 0h2v2h-2z'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="_/studio.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.1/qrcode.min.js"
+            integrity="sha384-kgapoJ184YmO0XnbSIH1J6dSp5rSYForqfjCgDat5yiSr8gjCnuTdRRCJXcVZ+pi" crossorigin="anonymous" defer></script>
+    <script src="_/studio.js" defer></script>
+</head>
+<body>
+    <header class="top">
+        <a class="brand" href="./"><span class="mark" aria-hidden="true"></span><span><b>استوديو التصاميم</b><small>ارفع سكربت بايثون، خد لينك وكود QR</small></span></a>
+        <div class="account" id="account" hidden>
+            <span id="who" dir="ltr"></span>
+            <button type="button" class="ghost" id="btn-password">كلمة المرور</button>
+            <button type="button" class="ghost" id="btn-logout">خروج</button>
+        </div>
+    </header>
+
+    <main>
+        <noscript><p class="card">الصفحة محتاجة JavaScript.</p></noscript>
+
+        <section class="card narrow" id="login" hidden>
+            <h1>تسجيل الدخول</h1>
+            <form id="login-form">
+                <label>اسم المستخدم<input id="user" name="username" dir="ltr" autocomplete="username" required></label>
+                <label>كلمة المرور<input id="password" name="password" type="password" dir="ltr" autocomplete="current-password" required></label>
+                <p class="error" id="login-error" role="alert"></p>
+                <button class="primary" type="submit">دخول</button>
+            </form>
+        </section>
+
+        <div id="studio" hidden>
+            <section class="card" id="upload">
+                <h1>ارفع سكربت التصميم</h1>
+                <label class="drop" id="drop">
+                    <input type="file" id="files" multiple accept=".py,.png,.jpg,.jpeg,.webp,.gif,.svg,.ico,.css,.js,.json,.csv,.txt,.pdf,.vcf,.woff,.woff2,.ttf,.mp4,.webm,.mp3">
+                    <b>اسحب ملف <span dir="ltr">.py</span> هنا أو اضغط للاختيار</b>
+                    <span>لو السكربت بيستخدم صور أو ملفات، اختارهم معاه</span>
+                </label>
+                <p class="hint"><a href="_/examples/iqibla.py" download="iqibla.py">حمّل مثال جاهز (تصميم روابط iQIBLA)</a></p>
+                <p id="status" role="status"></p>
+                <div class="failure" id="failure" role="alert" hidden>
+                    <h3>ما اتنشرش حاجة</h3>
+                    <p id="failure-text"></p>
+                    <pre id="failure-code" dir="ltr"></pre>
+                </div>
+            </section>
+
+            <section class="card review" id="review" hidden>
+                <div class="phone">
+                    <iframe id="preview" title="معاينة التصميم" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"></iframe>
+                </div>
+                <div class="publish">
+                    <h2 id="review-title"></h2>
+                    <p><a id="open-preview" target="_blank" rel="noopener">افتح المعاينة في تاب وجرّب اللينكات</a></p>
+                    <label>الاسم في اللينك<input id="slug" dir="ltr" maxlength="40" autocomplete="off" spellcheck="false"></label>
+                    <p class="url" id="slug-url" dir="ltr"></p>
+                    <p class="note" id="slug-note"></p>
+                    <details id="log-box" hidden><summary>اللي السكربت طبعه</summary><pre id="log" dir="ltr"></pre></details>
+                    <p class="error" id="publish-error" role="alert"></p>
+                    <button type="button" class="primary" id="btn-publish">انشر</button>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>التصاميم المنشورة</h2>
+                <ul class="designs" id="designs"></ul>
+                <p class="hint" id="empty" hidden>لسه مفيش تصاميم. ابدأ بالمثال اللي فوق.</p>
+            </section>
+        </div>
+    </main>
+
+    <dialog id="qr-dialog" aria-labelledby="qr-heading">
+        <h2 id="qr-heading"></h2>
+        <p class="url"><a id="qr-link" dir="ltr" target="_blank" rel="noopener"></a></p>
+        <label id="qr-address-row">العنوان اللي في الكود<select id="qr-address" dir="ltr"></select></label>
+        <p class="note" id="qr-note"></p>
+        <canvas id="qr-canvas" aria-label="كود QR"></canvas>
+        <div class="row">
+            <button type="button" id="qr-copy">انسخ اللينك</button>
+            <button type="button" id="qr-png">تحميل PNG</button>
+            <button type="button" id="qr-svg">SVG للطباعة</button>
+        </div>
+        <form method="dialog"><button class="ghost wide">إغلاق</button></form>
+    </dialog>
+
+    <dialog id="password-dialog" aria-labelledby="password-heading">
+        <h2 id="password-heading">تغيير كلمة المرور</h2>
+        <form id="password-form">
+            <label>الحالية<input type="password" id="current" dir="ltr" autocomplete="current-password" required></label>
+            <label>الجديدة (10 حروف على الأقل)<input type="password" id="next" dir="ltr" autocomplete="new-password" minlength="10" maxlength="200" required></label>
+            <label>الجديدة تاني<input type="password" id="repeat" dir="ltr" autocomplete="new-password" required></label>
+            <p class="error" id="password-error" role="alert"></p>
+            <div class="row"><button class="primary" type="submit">حفظ</button><button type="button" class="ghost" id="password-cancel">إلغاء</button></div>
+        </form>
+    </dialog>
+</body>
+</html>
