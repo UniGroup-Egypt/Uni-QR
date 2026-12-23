@@ -184,8 +184,8 @@
         share.addEventListener("click", async () => {
             const url = location.origin + location.pathname;
             if (navigator.share) {
-                try { await navigator.share({ title: "iQIBLA Egypt", url }); } catch { /* the visitor closed the sheet */ }
-                return;
+                try { await navigator.share({ title: "iQIBLA Egypt", url }); return; }
+                catch (error) { if (error.name === "AbortError") return; /* the visitor closed the sheet */ }
             }
             try {
                 await navigator.clipboard.writeText(url);

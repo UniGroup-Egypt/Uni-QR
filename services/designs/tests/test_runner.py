@@ -8,6 +8,9 @@ SERVICE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SERVICE / "wwwroot"))
 import design_runner as runner  # noqa: E402
 
+sys.path.insert(0, str(SERVICE))
+import check_design  # noqa: E402
+
 PAGE = "<title>صفحة</title><h1>hi</h1>"
 
 
@@ -25,6 +28,12 @@ class WorkerTest(unittest.TestCase):
         source = (SERVICE / "wwwroot" / "worker.js").read_text(encoding="utf-8")
         self.assertNotRegex(source, r"(?m)^\s*import\s[^(]")
         self.assertIn('import("https://cdn.jsdelivr.net/pyodide/', source)
+
+
+class CheckToolTest(unittest.TestCase):
+    def test_warns_about_modules_the_studio_does_not_have(self):
+        found = check_design.studio_imports("import os, segno\nfrom PIL import Image\nfrom openpyxl.styles import Font\n")
+        self.assertEqual([text.split(":")[0] for text in found], ["imports openpyxl", "imports segno"])
 
 
 class RunnerTest(unittest.TestCase):

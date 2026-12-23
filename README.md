@@ -4,6 +4,7 @@
 |---|---|---|
 | https://qr.amrtop.online/ | QRCard Pro, the card maker | `index.html` |
 | https://qr.amrtop.online/iqibla/ | iQIBLA Egypt links page | `iqibla/` |
+| https://qr.amrtop.online/d/ | Studio: upload a Python design script, get a page and its QR | [`services/designs/`](services/designs/README.md) |
 
 The iQIBLA QR code (`iqibla/assets/iqibla-qr.png` and `.svg`) opens `/iqibla/?s=qr`.
 
@@ -16,7 +17,9 @@ The WhatsApp number on the page is the one listed on https://eg.iqibla.com/.
 
 To host the page in the company's Cloudflare account: `python3 tools/make_company_site.py`, then in that account
 Workers & Pages > Create application > Drag and drop `dist/qr-unigroup-site.zip`, then add the custom domain
-`qr.unigroup.eg` to the new Pages project.
+`qr.unigroup.eg` to the new Pages project. The zip also forwards `/d/<name>/` to the studio server
+(`tools/company_worker.js`), so designs published later open on the company address without another upload, and the
+studio then puts that address in new QR codes. This has tests, but has not yet run in the company account.
 
 **Printed codes are permanent.** Keep that address alive once the code is in print.
 
@@ -32,7 +35,7 @@ The code points at the page, not at the four accounts, so changing a link does n
 
 ```bash
 pip install -r requirements-dev.txt && playwright install chromium
-python3 -m unittest discover tests      # local, no network
+python3 -m unittest discover tests      # local, no network (the forwarder test needs node)
 python3 tests/eval_live.py              # the live site in a phone-sized browser
 ```
 

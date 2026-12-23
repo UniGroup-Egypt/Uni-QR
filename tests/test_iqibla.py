@@ -115,6 +115,26 @@ class RootAppTest(unittest.TestCase):
             self.assertIn('location.replace("https:"', source, path)
             self.assertIn('"qr.unigroup.eg"', source, path)
 
+    def test_a_refused_share_sheet_falls_back_to_copying(self):
+        # behaviour is checked in a browser by tests/eval_live.py
+        for path in (PAGE / "index.html", ROOT / "services/designs/wwwroot/examples/iqibla.py"):
+            self.assertIn('error.name === "AbortError"', path.read_text(encoding="utf-8"), path)
+
+    def test_card_maker_page_is_whole(self):
+        # an edit once cut everything from a script tag to a much later one
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        for part in ("<style>", "</style>", "</head>", "<body", 'class="navbar"', "function renderLogin(",
+                     "function renderEditor(", "function decodeProfileData(", "</body>", "</html>"):
+            self.assertIn(part, source, part)
+
+    def test_card_maker_scripts_are_pinned(self):
+        # it shares an origin with the signed-in studio, so a changed CDN file must not run
+        source = (ROOT / "index.html").read_text(encoding="utf-8")
+        tags = re.findall(r"<script[^>]*\bsrc=[^>]*>", source)
+        self.assertTrue(tags)
+        for tag in tags:
+            self.assertIn('integrity="sha384-', tag)
+
     def test_no_plaintext_password_in_the_served_page(self):
         source = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIsNone(re.search(r"password:\s*[\"']", source, re.I))

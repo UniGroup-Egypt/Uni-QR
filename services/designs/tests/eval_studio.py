@@ -151,6 +151,13 @@ def run(base, password, shots, local):
         check("the script's SLUG is suggested", page.input_value("#slug") == "iqibla", page.input_value("#slug"))
         page.wait_for_timeout(1200)
         page.screenshot(path=shots / "3-preview.png", full_page=True)
+        page.route("**/_/api/publish", lambda route: route.fulfill(status=409, json={"error": "limit reached"}))
+        page.fill("#slug", MAIN)
+        page.click("#btn-publish")
+        page.wait_for_selector("#publish-error:not(:empty)", timeout=10_000)
+        check("a refused publish shows why", page.inner_text("#publish-error") == "limit reached")
+        page.unroute("**/_/api/publish")
+        errors.clear()   # the refused publish logs a 409
         publish(page, MAIN)
         url = base + MAIN + "/"
         check("publish shows the link", page.inner_text("#qr-link") == url, page.inner_text("#qr-link"))

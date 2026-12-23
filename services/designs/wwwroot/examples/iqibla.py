@@ -177,8 +177,8 @@ const share = document.getElementById("share");
 share.addEventListener("click", async () => {{
   const url = location.href.split(/[?#]/)[0];
   if (navigator.share) {{
-    try {{ await navigator.share({{ title: document.title, url }}); }} catch {{ /* the visitor closed the sheet */ }}
-    return;
+    try {{ await navigator.share({{ title: document.title, url }}); return; }}
+    catch (error) {{ if (error.name === "AbortError") return; /* the visitor closed the sheet */ }}
   }}
   try {{ await navigator.clipboard.writeText(url); share.textContent = "تم نسخ الرابط"; }}
   catch {{ prompt("انسخ الرابط", url); }}

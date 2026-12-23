@@ -236,7 +236,7 @@ $("btn-publish").addEventListener("click", async () => {
         await loadDesigns();
         await showQr(slug, replace ? "اتحدّث التصميم" : "اتنشر التصميم");
     } catch (error) {
-        if (error.status === 409) await loadDesigns();
+        if (error.message === "exists") await loadDesigns();   // published meanwhile: the button now says replace
         else $("publish-error").textContent = error.message;
         slugChanged();
     }

@@ -4,6 +4,7 @@
 Usage: python3 services/designs/check_design.py script.py [images and other files...] [-o folder]
 """
 import argparse
+import ast
 import pathlib
 import re
 import shutil
@@ -12,6 +13,22 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "wwwroot"))
 import design_runner  # noqa: E402
+
+
+# What the studio's Python (Pyodide) can import besides the standard library.
+STUDIO_MODULES = {"PIL", "jinja2", "markupsafe", "yaml", "pandas", "numpy", "lxml", "bs4", "fontTools", "js", "pyodide"}
+
+
+def studio_imports(source):
+    """Imports that may work on this machine and fail in the studio."""
+    names = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            names.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            names.add(node.module.split(".")[0])
+    missing = sorted(names - STUDIO_MODULES - sys.stdlib_module_names)
+    return ["imports %s: the studio does not have it (see contracts/design-script.md)" % name for name in missing]
 
 
 def warnings(files):
@@ -54,7 +71,7 @@ def main(argv=None):
             target = args.out / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-    for text in warnings(result["files"]):
+    for text in studio_imports(args.script.read_bytes()) + warnings(result["files"]):
         print("warning: " + text)
     return 0
 

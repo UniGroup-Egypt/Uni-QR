@@ -188,6 +188,8 @@ public sealed class Store
             var target = Path.Combine(to, Path.GetRelativePath(from, file));
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(file, target);
+            // Copy keeps the draft's time, and visitors revalidate by date: a published file is dated now.
+            File.SetLastWriteTimeUtc(target, DateTime.UtcNow);
         }
     }
 

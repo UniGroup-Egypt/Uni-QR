@@ -110,6 +110,19 @@ def main():
                                                    "assets/iqibla-qr-unigroup.svg"], files)
         page.close()
 
+        # A share sheet that refuses must still hand the visitor the link.
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        page.add_init_script("navigator.share = () => Promise.reject(new DOMException('no', 'NotAllowedError'))")
+        prompts = []
+        page.on("dialog", lambda d: (prompts.append(d.default_value), d.accept()))
+        page.goto(BASE + "/iqibla/", wait_until="networkidle")
+        page.click("#share")
+        page.wait_for_timeout(700)
+        label = page.inner_text("#share").strip()
+        check("refused share still gives the link", prompts == [BASE + "/iqibla/"] or label == "تم نسخ الرابط",
+              prompts or label)
+        page.close()
+
         # The existing card maker still produces a readable code.
         page = browser.new_page(viewport={"width": 1200, "height": 900})
         page.goto(BASE + "/", wait_until="networkidle")

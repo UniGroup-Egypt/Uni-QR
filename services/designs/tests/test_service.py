@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 import harness
@@ -173,6 +174,16 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn(b"https://wa.me/201016151502", data)
         self.assertIn("server-shell publish from-shell", pathlib.Path(self.s.data, "studio.log").read_text())
+
+    def test_a_replaced_design_is_never_reported_unchanged(self):
+        older = self.api("POST", "drafts", draft("older"))[1]["id"]
+        time.sleep(1.1)   # HTTP dates have one-second steps
+        self.assertEqual(self.publish("swap", html="newer")[0], 200)
+        seen = self.s.call("GET", "/d/swap/")[1]["last-modified"]
+        time.sleep(1.1)
+        self.assertEqual(self.api("POST", "publish", {"draft": older, "slug": "swap", "replace": True})[0], 200)
+        status, _, data = self.s.call("GET", "/d/swap/", headers={"If-Modified-Since": seen})
+        self.assertEqual((status, data), (200, b"older"), "the browser must get the new content, not a 304")
 
     def test_commands_find_the_data_folder_from_anywhere(self):
         with tempfile.TemporaryDirectory() as folder:
