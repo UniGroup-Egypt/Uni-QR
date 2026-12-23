@@ -103,6 +103,13 @@ def slugs(page):
     return page.locator(".designs .info span").all_inner_texts()
 
 
+def reload_studio(page):
+    """The studio appears before its list arrives, so wait for the list too."""
+    page.reload()
+    page.wait_for_selector("#studio:not([hidden])")
+    page.wait_for_selector(".designs li, #empty:not([hidden])")
+
+
 def run(base, password, shots, local):
     work = pathlib.Path(tempfile.mkdtemp(prefix="eval-studio-"))
     with sync_playwright() as p:
@@ -135,8 +142,7 @@ def run(base, password, shots, local):
         # leftovers of an interrupted run
         for slug in (MAIN, SHOP, BAD):
             page.evaluate("s => fetch('_/api/designs/' + s, {method: 'DELETE', headers: {'X-Studio': '1'}})", slug)
-        page.reload()
-        page.wait_for_selector("#studio:not([hidden])")
+        reload_studio(page)
         before = slugs(page)
         errors.clear()
         page.screenshot(path=shots / "2-studio.png", full_page=True)
@@ -279,8 +285,7 @@ def run(base, password, shots, local):
         check("a published page cannot use the admin's session",
               all(x.startswith("blocked") for x in from_page) and len(from_page) == 5, from_page)
         tab.close()
-        page.reload()
-        page.wait_for_selector("#studio:not([hidden])")
+        reload_studio(page)
         check("the targeted design survived", any(s.endswith(MAIN + "/") for s in slugs(page)), slugs(page))
 
         # ------------------------------------------------ a script that never ends
