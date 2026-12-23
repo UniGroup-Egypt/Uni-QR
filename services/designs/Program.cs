@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using Designs;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -31,8 +32,29 @@ if (args is ["set-password", var newUser])
     var secret = Console.In.ReadLine()?.Trim('\uFEFF', ' ', '\r') ?? "";
     if (secret.Length is < 10 or > 200) { Console.Error.WriteLine("the password needs 10 to 200 characters"); return 2; }
     new Accounts(dataDir).Change(newUser.Trim().ToLowerInvariant(), secret);
-    Console.WriteLine($"password set for {newUser}");
+    Console.WriteLine($"password set for {newUser} in {dataDir}");
     return 0;
+}
+
+// Publish a design that was built elsewhere (publish_design.py), from the same kind of shell:
+//   dotnet Designs.dll publish <request.json> <slug> [--replace]
+if (args is ["publish", var requestFile, var slug, .. var flags])
+{
+    var store = new Store(dataDir);
+    try
+    {
+        var request = JsonSerializer.Deserialize<DraftRequest>(File.ReadAllBytes(requestFile), JsonSerializerOptions.Web)!;
+        var (design, replaced) = store.Publish(store.CreateDraft(request), slug, flags is ["--replace"]);
+        new Journal(dataDir).Write("server-shell", replaced ? "replace" : "publish", design.Slug);
+        Console.WriteLine($"published {design.Slug} in {dataDir}");
+        return 0;
+    }
+    catch (StoreException error)
+    {
+        Console.Error.WriteLine(error.Status == 409 && error.Message == "exists"
+            ? $"{slug} is already published: add --replace" : error.Message);
+        return error.Status == 409 ? 3 : 1;
+    }
 }
 
 builder.WebHost.ConfigureKestrel(o => { o.Limits.MaxRequestBodySize = MaxBody; o.AddServerHeader = false; });

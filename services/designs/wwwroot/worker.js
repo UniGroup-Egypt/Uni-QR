@@ -1,8 +1,8 @@
 // Runs one design script with Python in the browser (Pyodide). The server never executes uploads.
 // The server sends this file with a Content-Security-Policy that only lets it reach the Pyodide CDN.
-import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs";
-
-const python = loadPyodide();
+// Must stay a dynamic import(): a static one is checked against the studio page's policy, which does not
+// (and should not) allow the CDN.
+const python = import("https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs").then(cdn => cdn.loadPyodide());
 python.then(() => postMessage({ ready: true }), error => postMessage({ fatal: String(error) }));
 
 onmessage = async ({ data }) => {

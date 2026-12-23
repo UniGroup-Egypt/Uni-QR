@@ -19,6 +19,14 @@ def run(script, **inputs):
         return runner.run(folder, "design.py")
 
 
+class WorkerTest(unittest.TestCase):
+    def test_pyodide_is_loaded_under_the_worker_policy(self):
+        # A static import is checked against the studio page's CSP, so Python never loads.
+        source = (SERVICE / "wwwroot" / "worker.js").read_text(encoding="utf-8")
+        self.assertNotRegex(source, r"(?m)^\s*import\s[^(]")
+        self.assertIn('import("https://cdn.jsdelivr.net/pyodide/', source)
+
+
 class RunnerTest(unittest.TestCase):
     def test_build_returns_html(self):
         out = run("SLUG='menu'\ndef build():\n    print('ok')\n    return %r\n" % PAGE)

@@ -111,11 +111,14 @@ public sealed class Journal(string dataDir)
 {
     private readonly Lock _write = new();
 
-    public void Add(HttpContext context, string action, string detail = "")
+    public void Add(HttpContext context, string action, string detail = "") =>
+        Write(LoginThrottle.Visitor(context), action, detail);
+
+    public void Write(string who, string action, string detail = "")
     {
         var clean = new string(detail.Where(c => !char.IsControl(c)).Take(80).ToArray());
         lock (_write)
             File.AppendAllText(Path.Combine(dataDir, "studio.log"),
-                $"{DateTime.UtcNow:O} {LoginThrottle.Visitor(context)} {action} {clean}\n");
+                $"{DateTime.UtcNow:O} {who} {action} {clean}\n");
     }
 }

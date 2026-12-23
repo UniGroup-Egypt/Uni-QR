@@ -7,10 +7,12 @@ import pathlib
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 
 SERVICE = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SERVICE))
 USER, PASSWORD = "admin", "local-test-password-1"
 DOTNET = os.environ.get("DOTNET") or shutil.which("dotnet")
 
@@ -31,9 +33,9 @@ class Service:
         self.base = "http://127.0.0.1:%d/d/" % self.port
         env = dict(os.environ, DataDir=self.data, PathBase="/d", CompanyUrl="",
                    ASPNETCORE_URLS="http://127.0.0.1:%d" % self.port)
+        self.env = env
         dll = str(SERVICE / "bin" / "Debug" / "net10.0" / "Designs.dll")
-        subprocess.run([DOTNET, dll, "set-password", USER], input=PASSWORD + "\n", text=True, env=env,
-                       cwd=SERVICE, check=True, capture_output=True)
+        self.command("set-password", USER, input=PASSWORD + "\n", check=True)
         self.process = subprocess.Popen([DOTNET, dll], cwd=SERVICE, env=env,
                                         stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
         for _ in range(100):
@@ -44,6 +46,11 @@ class Service:
                 time.sleep(0.1)
         self.stop()
         raise RuntimeError("the service did not start")
+
+    def command(self, *args, **kw):
+        """The administrator's commands: set-password and publish."""
+        dll = str(SERVICE / "bin" / "Debug" / "net10.0" / "Designs.dll")
+        return subprocess.run([DOTNET, dll, *args], cwd=SERVICE, env=self.env, text=True, capture_output=True, **kw)
 
     def stop(self):
         self.process.terminate()

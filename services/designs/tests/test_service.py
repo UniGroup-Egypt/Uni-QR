@@ -2,10 +2,12 @@
 import json
 import pathlib
 import re
+import tempfile
 import unittest
 
 import harness
 from harness import b64
+import publish_design
 
 
 def draft(html="<title>T</title>v1", files=None, **extra):
@@ -144,6 +146,23 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.api("DELETE", "designs/flow")[0], 200)
         self.assertEqual(self.s.call("GET", "/d/flow/")[0], 404)
         self.assertEqual(self.api("DELETE", "designs/flow")[0], 404)
+
+    def test_publish_from_the_server_shell(self):
+        example = harness.SERVICE / "wwwroot" / "examples" / "iqibla.py"
+        _, request = publish_design.build_request(example, [])
+        with tempfile.TemporaryDirectory() as folder:
+            file = pathlib.Path(folder, "request.json")
+            file.write_text(json.dumps(request))
+            first = self.s.command("publish", str(file), "from-shell")
+            self.assertEqual(first.returncode, 0, first.stderr)
+            again = self.s.command("publish", str(file), "from-shell")
+            self.assertEqual((again.returncode, "--replace" in again.stderr), (3, True))
+            self.assertEqual(self.s.command("publish", str(file), "from-shell", "--replace").returncode, 0)
+            self.assertEqual(self.s.command("publish", str(file), "Bad Slug").returncode, 1)
+        status, _, data = self.s.call("GET", "/d/from-shell/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"https://wa.me/201016151502", data)
+        self.assertIn("server-shell publish from-shell", pathlib.Path(self.s.data, "studio.log").read_text())
 
     def test_no_way_out_of_the_design_folder(self):
         self.assertEqual(self.publish("jail")[0], 200)
