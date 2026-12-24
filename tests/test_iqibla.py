@@ -63,7 +63,7 @@ class IqiblaPageTest(unittest.TestCase):
             self.assertTrue((PAGE / name).is_file(), name)
 
     def test_qr_points_at_this_page(self):
-        self.assertEqual(make_qr.URL.split("?")[0], self.page.canonical)
+        self.assertEqual(make_qr.COMPANY_URL.split("?")[0], self.page.canonical)
 
     def test_every_qr_png_decodes_full_size_and_small(self):
         for stem, url in make_qr.CODES.items():
